@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<h1>Decommissioning plan</h1>
+<p class="sub">{{ s.assets }} servers retired · {{ s.drives_total }} drives · every decision explained, every wipe signed.</p>
+
+<div class="grid kpis">
+  <div class="card kpi hero">
+    <div class="label">Embodied CO₂e avoided</div>
+    <div class="value">{% if s.avoided_co2e >= 1000 %}{{ "{:,.1f}".format(s.avoided_co2e / 1000) }}<small>t</small>{% else %}{{ "{:,.0f}".format(s.avoided_co2e) }}<small>kg</small>{% endif %}</div>
+    <div class="note">manufacturing emissions of parts that won't be re-bought</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">Hardware kept in use</div>
+    <div class="value">{{ "{:,.0f}".format(s.reused_kg) }}<small>kg</small></div>
+    <div class="note">{{ s.parts_reused }} parts · {{ s.redeployed }} whole servers redeployed</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">Drives saved from the shredder</div>
+    <div class="value">{{ s.drives_reused }}<small>/ {{ s.drives_total }}</small></div>
+    <div class="note">{{ s.drives_destroyed }} graded C are still destroyed</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">Wipe certificates</div>
+    <div class="value">{{ certified }}<small>/ {{ s.drives_total }}</small></div>
+    <div class="note">no drive leaves without one · <a href="/certificates">ledger</a></div>
+  </div>
+</div>
+
+<div class="grid three">
+  <div class="card">
+    <h2>Where the mass goes</h2>
+    <div class="chart-row">
+      {{ donut | safe }}
+      <ul class="legend">
+        {% for k in ['redeploy','reuse','recycle','destroy'] %}
+        <li><span class="sw" style="background: {{ palette[k] }}"></span>{{ k|capitalize }}<span class="num">{{ "{:,.0f}".format(dispo_kg.get(k, 0)) }} kg</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Drive reuse grades</h2>
+    <div class="chart-row">
+      {{ grades | safe }}
+      <ul class="legend">
+        <li><span class="sw" style="background: {{ palette['A'] }}"></span>A production<span class="num">{{ s.grade_counts['A'] }}</span></li>
+        <li><span class="sw" style="background: {{ palette['B'] }}"></span>B non-critical<span class="num">{{ s.grade_counts['B'] }}</span></li>
+        <li><span class="sw" style="background: {{ palette['C'] }}"></span>C destroy<span class="num">{{ s.grade_counts['C'] }}</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Versus "shred every drive"</h2>
+    {{ drives_cmp | safe }}
+    <p class="muted" style="font-size:13px;margin:10px 0 0">The common data-centre default destroys all {{ s.baseline_drives_destroyed }} drives. ReRack destroys only those its model flags.</p>
+  </div>
+</div>
+
+<div class="card" style="margin-top:18px">
+  <h2>Servers needing attention</h2>
+  <table>
+    <thead><tr><th>Asset</th><th>Model</th><th>Year</th><th>Plan</th><th>Why</th><th class="num">Reused</th></tr></thead>
+    <tbody>
+    {% for d in decisions if d.parts | selectattr('disposition.value', 'equalto', 'destroy') | list %}
+      {% if loop.index <= 8 %}
+      <tr>
+        <td class="nowrap"><a href="/assets/{{ d.asset.asset_id }}">{{ d.asset.asset_id }}</a></td>
+        <td class="nowrap">{{ d.asset.manufacturer }} {{ d.asset.model }}</td>
+        <td>{{ d.asset.year or '—' }}</td>
+        <td><span class="pill {{ d.disposition.value }}">{{ 'harvest' if d.disposition.value == 'reuse' else d.disposition.value }}</span></td>
+        <td class="muted">{{ (d.parts | selectattr('disposition.value', 'equalto', 'destroy') | list | length) }} drive(s) graded C · {{ d.reasons[0] }}</td>
+        <td class="num">{{ "{:,.1f}".format(d.reused.kg) }} kg</td>
+      </tr>
+      {% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
+  <p style="margin:12px 0 0"><a href="/assets">All {{ s.assets }} servers →</a></p>
+</div>
+{% endblock %}

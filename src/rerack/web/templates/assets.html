@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Servers{% endblock %}
+{% block content %}
+<h1>Servers</h1>
+<p class="sub">{{ rows|length }} of {{ decisions|length }} shown</p>
+<form class="filters" method="get">
+  <a class="chip {{ 'on' if not disposition }}" href="/assets">All</a>
+  <a class="chip {{ 'on' if disposition == 'redeploy' }}" href="/assets?disposition=redeploy">Redeploy</a>
+  <a class="chip {{ 'on' if disposition == 'reuse' }}" href="/assets?disposition=reuse">Harvest parts</a>
+  {% if disposition %}<input type="hidden" name="disposition" value="{{ disposition }}">{% endif %}
+  <input type="search" name="q" value="{{ q }}" placeholder="Search asset, serial, model, host…">
+</form>
+<div class="card">
+<table>
+  <thead><tr><th>Asset</th><th>Model</th><th>Year</th><th class="num">Drives</th><th>Grades</th><th>Plan</th><th>Wipes</th><th class="num">Reused</th><th class="num">CO₂e</th></tr></thead>
+  <tbody>
+  {% for d in rows %}
+  {% set drives = d.parts | selectattr('kind', 'equalto', 'drive') | list %}
+  {% set done = drives | selectattr('ref', 'in', certified_refs) | list %}
+  <tr>
+    <td><a href="/assets/{{ d.asset.asset_id }}">{{ d.asset.asset_id }}</a><div class="muted mono">{{ d.asset.serial }}</div></td>
+    <td>{{ d.asset.manufacturer }} {{ d.asset.model }}<div class="muted">{{ d.asset.cores }} cores · {{ d.asset.memory_gb|int }} GB</div></td>
+    <td>{{ d.asset.year or '—' }}</td>
+    <td class="num">{{ drives|length }}</td>
+    <td>{% for g in ['A','B','C'] %}{% set n = drives | selectattr('grade.value', 'equalto', g) | list | length %}{% if n %}<span class="pill {{ g }}">{{ n }}×{{ g }}</span> {% endif %}{% endfor %}</td>
+    <td><span class="pill {{ d.disposition.value }}">{{ 'harvest' if d.disposition.value == 'reuse' else d.disposition.value }}</span></td>
+    <td>{{ done|length }}/{{ drives|length }}</td>
+    <td class="num">{{ "{:,.1f}".format(d.reused.kg) }} kg</td>
+    <td class="num">{{ "{:,.0f}".format(d.reused.co2e) }} kg</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="9" class="muted">No servers match.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ReRack{% endblock %} · ReRack</title>
+  <link rel="icon" href="/static/logo.svg">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/static/logo.svg" alt="">ReRack</a>
+    <nav>
+      {% set p = request.url.path %}
+      <a href="/" class="{{ 'active' if p == '/' }}">Overview</a>
+      <a href="/assets" class="{{ 'active' if p.startswith('/assets') }}">Servers</a>
+      <a href="/certificates" class="{{ 'active' if p.startswith('/certificates') }}">Certificates</a>
+      <a href="/methodology" class="{{ 'active' if p == '/methodology' }}">Methodology</a>
+      <a href="/api/docs">API</a>
+    </nav>
+    <div class="right">{% if meta %}{{ meta.name }}{% endif %}{% if demo %}<span class="badge-demo">DEMO</span>{% endif %}</div>
+  </div>
+</header>
+<main class="wrap">
+{% block content %}{% endblock %}
+</main>
+<footer class="wrap">ReRack v{{ version }} · open source, MIT · drive model trained on Backblaze Drive Stats · <a href="/metrics">/metrics</a></footer>
+<div id="toast" class="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

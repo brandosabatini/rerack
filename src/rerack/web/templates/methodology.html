@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Methodology{% endblock %}
+{% block content %}
+<h1>How ReRack decides</h1>
+<p class="sub">Every number on this dashboard can be traced to a rule, a model coefficient or a published source.</p>
+<div class="grid two">
+  <div class="card">
+    <h2>1 · Inventory</h2>
+    <p>ReRack walks each server's BMC over <b>Redfish</b> (DMTF DSP0266: iDRAC, iLO, XClarity, OpenBMC) with read-only GETs: CPUs, DIMMs with ECC counters, drives, PSUs, power draw, weight, production date. Raw <b>SMART</b> counters come from <code>smartctl --json</code> on the wipe station.</p>
+    <h2>2 · Drive risk model</h2>
+    <p>Logistic regression on log-scaled SMART counters, trained on <b>{{ "{:,}".format(model.spec.get('train_rows', 0)) }}</b> real drive snapshots from the Backblaze Drive Stats data set ({{ model.spec.get('data_window', '') }}). Target: drive fails within <b>{{ model.horizon_days }} days</b>.</p>
+    <table>
+      <tbody>
+        <tr><td>ROC AUC (held-out drives)</td><td class="num">{{ "%.3f"|format(model.spec.metrics.roc_auc) if model.spec.metrics else '—' }}</td></tr>
+        <tr><td>Average precision</td><td class="num">{{ "%.3f"|format(model.spec.metrics.average_precision) if model.spec.metrics else '—' }}</td></tr>
+        <tr><td>Failure rate, grade A drives</td><td class="num">{{ "%.3f%%"|format(model.spec.metrics.fail_rate_A * 100) if model.spec.metrics else '—' }}</td></tr>
+        <tr><td>Failure rate, all drives (base rate)</td><td class="num">{{ "%.3f%%"|format(model.spec.metrics.base_rate * 100) if model.spec.metrics else '—' }}</td></tr>
+        <tr><td>Failure rate, grade B drives</td><td class="num">{{ "%.2f%%"|format(model.spec.metrics.fail_rate_B * 100) if model.spec.metrics else '—' }}</td></tr>
+        <tr><td>Failure rate, grade C drives</td><td class="num">{{ "%.1f%%"|format(model.spec.metrics.fail_rate_C * 100) if model.spec.metrics else '—' }}</td></tr>
+        <tr><td>Failures kept out of production (graded B or C)</td><td class="num">{{ "%.0f%%"|format(model.spec.metrics.recall_BC * 100) if model.spec.metrics and model.spec.metrics.recall_BC is defined else '—' }}</td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="font-size:13px">Grades: A if p &lt; {{ model.threshold_a }}, B if p &lt; {{ model.threshold_b }}, otherwise C. Flash (SATA SSD / NVMe) is graded on wear and spare capacity instead. A drive that itself predicts failure is always C.</p>
+  </div>
+  <div class="card">
+    <h2>3 · Disposition rules</h2>
+    <ul>
+      <li><b>Redeploy</b> the whole server if it is ≤ 6 years old, healthy, with no uncorrectable memory errors.</li>
+      <li>Otherwise <b>harvest</b>: DDR4/DDR5 DIMMs ≥ 8 GB without ECC faults, healthy CPUs ≤ 9 years, healthy PSUs, and grade A/B drives are reused.</li>
+      <li>Grade C drives are <b>destroyed</b> (after a purge attempt); chassis and mainboard go to a certified <b>recycler</b>.</li>
+    </ul>
+    <h2>4 · Sanitization</h2>
+    <p>Methods follow <b>NIST SP 800-88 Rev. 2</b> categories and <b>IEEE 2883-2022</b> techniques (ATA/SCSI/NVMe Sanitize). Verification re-reads a random sample of blocks and proves none of the original content survived. Each certificate is signed (Ed25519) and appended to a hash-chained ledger, so a buyer can check a used drive's history.</p>
+    <h2>5 · Impact factors</h2>
+    <ul class="muted" style="font-size:14px">
+      <li>HDD: 29.7 kg CO₂e per drive (Seagate LCA white paper)</li>
+      <li>SSD: 109.8 kg CO₂e per TB; DRAM: 1.39 kg CO₂e per GB; PSU 31.3; chassis + mainboard + fans 220.5 (Dell PowerEdge R740 LCA, Table 4-2)</li>
+      <li>Only manufacturing emissions are counted, × 0.8 displacement (not every reused part replaces a purchase).</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

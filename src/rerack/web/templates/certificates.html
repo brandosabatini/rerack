@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Certificates{% endblock %}
+{% block content %}
+<h1>Sanitization ledger</h1>
+<p class="sub">Every certificate is signed with the site's Ed25519 key <span class="mono">{{ key_id }}</span> and chained to the one before it.</p>
+{% if report.ok %}
+<div class="banner ok">✔ Ledger verified: {{ report.entries }} certificate(s), hash chain intact, all signatures valid.</div>
+{% else %}
+<div class="banner bad">✘ Ledger verification FAILED: {{ report.errors | join(' · ') }}</div>
+{% endif %}
+<div class="card">
+<table>
+  <thead><tr><th class="num">#</th><th>Issued (UTC)</th><th>Drive</th><th>Asset</th><th>Method</th><th>Verification</th><th>Destination</th><th>Hash</th></tr></thead>
+  <tbody>
+  {% for e in entries %}
+  {% set c = e.certificate %}
+  <tr>
+    <td class="num">{{ e.seq }}</td>
+    <td>{{ c.issued_at.replace('T', ' ').replace('+00:00', '') }}</td>
+    <td><a class="mono" href="/certificates/{{ c.media.serial }}">{{ c.media.serial }}</a><div class="muted">{{ c.media.model }}</div></td>
+    <td><a href="/assets/{{ c.asset_id }}">{{ c.asset_id }}</a></td>
+    <td>{{ c.sanitization.category }}<div class="muted">{{ c.sanitization.technique }}</div></td>
+    <td>{% if c.verification.passed %}<span class="pill certified">passed</span>{% else %}<span class="pill failed">failed</span>{% endif %}<div class="muted">{{ c.verification.samples }} blocks sampled</div></td>
+    <td><span class="pill {{ c.destination }}">{{ c.destination }}</span></td>
+    <td class="mono muted">{{ e.hash[:12] }}…</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="muted">No certificates yet. {% if demo %}Open a server and press “Sanitize”.{% else %}Run <code>rerack wipe</code> on the wipe station.{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

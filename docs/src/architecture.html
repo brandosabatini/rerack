@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#f5f6f3;font-family:Inter,system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:#17201d}
+.wrap{width:1500px;height:820px;position:relative;padding:40px 50px;box-sizing:border-box}
+h1{margin:0;font-size:34px} .sub{color:#5d6b66;font-size:18px;margin:6px 0 0}
+.box{position:absolute;background:#fff;border:1.5px solid #d9dfdb;border-radius:16px;padding:16px 18px;box-shadow:0 4px 16px rgba(0,0,0,.05);box-sizing:border-box}
+.box h3{margin:0 0 6px;font-size:19px} .box p{margin:0;color:#5d6b66;font-size:14.5px;line-height:1.45}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;margin:0 4px 6px 0;background:#e6f4f1;color:#0b5d56}
+.dark{background:#0d2b27;color:#e6f4f1;border-color:#0d2b27} .dark p{color:#b9d8d2}
+.green{border-color:#22a06b;border-width:2px}
+svg{position:absolute;left:0;top:0}
+.out{position:absolute;font-size:14px;font-weight:700;border-radius:99px;padding:6px 14px;color:#fff}
+</style></head><body><div class="wrap">
+<h1>ReRack architecture</h1><p class="sub">From a rack of retired servers to signed, reusable parts</p>
+<svg width="1500" height="820"><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker></defs>
+<g stroke="#0f766e" stroke-width="2.5" fill="none" marker-end="url(#a)">
+<path d="M330 250 L420 250"/><path d="M330 470 L420 470"/>
+<path d="M700 300 L780 300"/><path d="M700 440 L780 400"/>
+<path d="M1060 330 L1130 260"/><path d="M1060 360 L1130 420"/>
+<path d="M920 460 L920 560"/>
+<path d="M1270 520 L1270 590"/>
+</g></svg>
+<div class="box dark" style="left:50px;top:170px;width:280px;height:160px"><h3>Retired servers</h3><p>iDRAC · iLO · XClarity · OpenBMC<br>any DMTF Redfish BMC</p></div>
+<div class="box dark" style="left:50px;top:390px;width:280px;height:160px"><h3>Wipe station</h3><p>smartctl --json for raw SMART<br>hdparm · sg_sanitize · nvme-cli</p></div>
+<div class="box" style="left:420px;top:160px;width:280px;height:185px"><span class="tag">read-only GETs</span><h3>Redfish crawler</h3><p>CPUs, DIMMs + ECC counters, drives (Storage &amp; SimpleStorage), PSUs, power, weight, production date</p></div>
+<div class="box" style="left:420px;top:390px;width:280px;height:160px"><span class="tag">ATA · SAS · NVMe</span><h3>SMART parser</h3><p>maps SCSI log pages and NVMe health log onto Backblaze-style features</p></div>
+<div class="box green" style="left:780px;top:200px;width:280px;height:260px"><span class="tag">ML</span><span class="tag">explainable</span><h3>Drive risk model</h3><p>Logistic regression on log-SMART, trained on Backblaze Drive Stats (real fleet data). Per-feature log-odds explain every grade.<br><br><b>A</b> production · <b>B</b> non-critical · <b>C</b> destroy<br>Flash graded on wear &amp; spare.</p></div>
+<div class="box" style="left:780px;top:560px;width:280px;height:200px"><span class="tag">NIST SP 800-88r2</span><span class="tag">IEEE 2883</span><h3>Sanitize + verify</h3><p>Purge per interface, sampled read-back proves no block survived. Ed25519-signed certificate in a hash-chained ledger.</p></div>
+<div class="box" style="left:1130px;top:170px;width:300px;height:350px"><span class="tag">policy as code</span><h3>Disposition engine</h3><p>
+<span class="out" style="position:static;background:#0f766e;display:inline-block;margin:6px 0">Redeploy whole server</span><br>
+<span class="out" style="position:static;background:#22a06b;display:inline-block;margin:6px 0">Harvest DIMMs · CPUs · PSUs · drives</span><br>
+<span class="out" style="position:static;background:#e0a526;display:inline-block;margin:6px 0">Certified recycling</span><br>
+<span class="out" style="position:static;background:#c9372c;display:inline-block;margin:6px 0">Destroy grade-C media</span><br><br>
+kg and CO₂e from published LCAs (Dell R740, Seagate)</p></div>
+<div class="box dark" style="left:1130px;top:590px;width:300px;height:170px"><h3>Dashboard · API · /metrics</h3><p>FastAPI web UI, JSON API, Prometheus exporter, CSV for the ITAD vendor, offline certificate check</p></div>
+</div></body></html>

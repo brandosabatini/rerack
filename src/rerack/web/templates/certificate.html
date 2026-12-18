@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Certificate {{ e.certificate.media.serial }}{% endblock %}
+{% block content %}
+{% set c = e.certificate %}
+<p class="muted" style="margin:0 0 6px"><a href="/certificates">← Ledger</a></p>
+<h1>Certificate of Sanitization</h1>
+<p class="sub">{{ c.standard }} · certificate <span class="mono">{{ c.certificate_id }}</span></p>
+<div class="grid two">
+  <div class="card">
+    <div class="meta-grid" style="grid-template-columns:1fr 1fr">
+      <div><span>Drive serial</span><span class="mono" style="color:var(--ink);text-transform:none;font-size:14px;letter-spacing:0">{{ c.media.serial }}</span></div>
+      <div><span>Model</span>{{ c.media.model }}</div>
+      <div><span>Media / protocol</span>{{ c.media.media_type }} / {{ c.media.protocol }}</div>
+      <div><span>Capacity</span>{{ "%.2f"|format(c.media.capacity_bytes / 1e12) }} TB</div>
+      <div><span>From asset</span><a href="/assets/{{ c.asset_id }}">{{ c.asset_id }}</a></div>
+      <div><span>Issued</span>{{ c.issued_at }}</div>
+      <div><span>Category</span>{{ c.sanitization.category }}</div>
+      <div><span>Technique</span>{{ c.sanitization.technique }}</div>
+      <div><span>Tool</span>{{ c.sanitization.tool }}</div>
+      <div><span>Operator</span>{{ c.operator.name }}{% if c.operator.organization %}, {{ c.operator.organization }}{% endif %}</div>
+      <div><span>Verification</span>{% if c.verification.passed %}<span class="ok">PASSED</span>{% else %}<span class="bad">FAILED</span>{% endif %}</div>
+      <div><span>Destination</span><span class="pill {{ c.destination }}">{{ c.destination }}</span> {% if c.reuse_grade %}<span class="pill {{ c.reuse_grade }}">grade {{ c.reuse_grade }}</span>{% endif %}</div>
+    </div>
+    <p class="muted" style="font-size:13px;margin:16px 0 0">{{ c.verification.method }}</p>
+    {% if c.notes and c.notes.demo %}<p class="muted" style="font-size:13px">Demo: {{ c.notes.medium }}</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Verify it yourself</h2>
+    <p class="muted" style="font-size:14px">Anyone holding the site public key can check this certificate offline:</p>
+    <pre class="cmd">rerack ledger verify --pubkey site.pub
+# or just this entry
+curl -s /api/certificates/{{ c.media.serial }} &gt; cert.json</pre>
+    <p class="muted" style="font-size:13px">Entry #{{ e.seq }} · key <span class="mono">{{ e.key_id }}</span><br>prev <span class="mono">{{ e.prev_hash[:24] }}…</span><br>hash <span class="mono">{{ e.hash[:24] }}…</span></p>
+  </div>
+</div>
+<h2 style="margin-top:22px">Signed payload</h2>
+<pre class="json">{{ c | tojson(indent=2) }}</pre>
+{% endblock %}

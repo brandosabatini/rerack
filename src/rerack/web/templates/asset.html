@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ a.asset_id }}{% endblock %}
+{% block content %}
+<p class="muted" style="margin:0 0 6px"><a href="/assets">← Servers</a></p>
+<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+  <h1>{{ a.asset_id }} · {{ a.manufacturer }} {{ a.model }}</h1>
+  <span class="pill {{ d.disposition.value }}" style="font-size:14px">{{ 'harvest parts' if d.disposition.value == 'reuse' else d.disposition.value }}</span>
+  {% if demo %}<button style="margin-left:auto" data-sanitize="/api/demo/sanitize-asset/{{ a.asset_id }}">Sanitize all drives (demo)</button>{% endif %}
+</div>
+<p class="sub">{{ d.reasons | join(' · ') }}</p>
+
+<div class="card" style="margin-bottom:18px">
+  <div class="meta-grid">
+    <div><span>Serial</span><span class="mono" style="color:var(--ink);text-transform:none;font-size:14px;letter-spacing:0">{{ a.serial }}</span></div>
+    <div><span>Year</span>{{ a.year or 'unknown' }}</div>
+    <div><span>Location</span>{{ a.location or '—' }}</div>
+    <div><span>Host</span>{{ a.hostname or '—' }}</div>
+    <div><span>CPU</span>{{ a.cpus|length }}× {{ a.cpus[0].model if a.cpus else '—' }}</div>
+    <div><span>Memory</span>{{ a.memory_gb|int }} GB ({{ a.dimms|length }} DIMMs)</div>
+    <div><span>Avg power</span>{{ a.avg_power_w|int if a.avg_power_w else '—' }} W</div>
+    <div><span>Source</span><span class="mono" style="color:var(--ink);text-transform:none;font-size:12px;letter-spacing:0">{{ a.source }}</span></div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:18px">
+  <h2>Drives</h2>
+  {% for p in d.parts if p.kind == 'drive' %}
+  {% set st = release.get(p.ref, 'pending') %}
+  <div class="drive">
+    <div>
+      <h3><span class="pill {{ p.grade.value }}">Grade {{ p.grade.value }}</span> <span class="mono">{{ p.ref }}</span> <span class="pill {{ p.disposition.value }}">{{ p.disposition.value }}</span></h3>
+      <div class="muted">{{ p.label }}</div>
+      <div class="prob">
+        {% if p.risk.method == 'model' %}Predicted probability of failure within {{ model.horizon_days }} days: <b>{{ "%.2f"|format(p.risk.probability * 100) }}%</b> (model){% else %}Graded by {{ p.risk.method }}{% endif %}
+      </div>
+      <ul class="reasons">{% for r in p.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+      <div style="margin-top:10px;display:flex;gap:10px;align-items:center">
+        Wipe: <span class="pill {{ st }}">{{ st }}</span>
+        {% if st != 'pending' %}<a href="/certificates/{{ p.ref }}">certificate</a>{% endif %}
+        {% if demo and st == 'pending' %}<button class="secondary" data-sanitize="/api/demo/sanitize/{{ p.ref }}">Sanitize (demo)</button>{% endif %}
+      </div>
+    </div>
+    <div>
+      {% if drive_charts.get(p.ref) %}
+        <div class="muted" style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px">Risk factors vs. an average drive (red raises risk)</div>
+        {{ drive_charts[p.ref] | safe }}
+      {% endif %}
+      {% set pl = plans[p.ref] %}
+      <div class="muted" style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-top:8px">{{ pl.category }} · {{ pl.technique }}</div>
+      <pre class="cmd">{{ pl.commands | join('\n') }}</pre>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <h2>Other components</h2>
+  <table>
+    <thead><tr><th>Kind</th><th>Part</th><th>Ref</th><th>Plan</th><th>Why</th><th class="num">kg</th><th class="num">CO₂e</th></tr></thead>
+    <tbody>
+    {% for p in d.parts if p.kind != 'drive' %}
+    <tr>
+      <td>{{ p.kind|upper if p.kind in ['cpu','psu','dimm'] else p.kind|capitalize }}</td>
+      <td>{{ p.label }}</td>
+      <td class="mono muted">{{ p.ref }}</td>
+      <td><span class="pill {{ p.disposition.value }}">{{ p.disposition.value }}</span></td>
+      <td class="muted">{{ p.reasons | join('; ') }}</td>
+      <td class="num">{{ "%.2f"|format(p.footprint.kg) }}</td>
+      <td class="num">{{ "%.1f"|format(p.footprint.co2e) }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -22,6 +22,8 @@ recorded in a tamper-evident ledger.
 
 ![Dashboard](docs/images/dashboard-overview.png)
 
+**Demo video (2:46, captioned):** [docs/rerack-demo.mp4](docs/rerack-demo.mp4)
+
 ## The waste problem
 
 Hyperscalers and research centres refresh servers every 4 to 5 years. Because a single
